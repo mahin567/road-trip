@@ -114,7 +114,9 @@ body { margin: 0; background: var(--page); }
 .map-wrap { position: relative; }
 .map { width: 100%; height: clamp(360px, 52vw, 540px); border: 1px solid var(--line); background: var(--page); }
 .map-note { position: absolute; left: 10px; bottom: 10px; z-index: 500; background: var(--inv); color: var(--invink); font: 500 11px var(--mono); padding: 4px 8px; }
-.leaflet-container { font-family: var(--sans); }
+.leaflet-container { font-family: var(--sans); background: var(--page); }
+/* Darken the stock OpenStreetMap tiles to match the page. Only the tile pane is filtered, so routes and dots keep their colours. */
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.45); }
 .leaflet-tooltip { background: var(--inv); color: var(--invink); border: 0; border-radius: 0; box-shadow: none; font: 500 12px var(--sans); }
 .leaflet-tooltip-top::before, .leaflet-tooltip-bottom::before, .leaflet-tooltip-left::before, .leaflet-tooltip-right::before { display: none; }
 .readout { font: 500 14px var(--mono); }
