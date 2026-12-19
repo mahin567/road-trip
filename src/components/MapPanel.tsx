@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from "react"
-import { CircleMarker, MapContainer, Polyline, Rectangle, TileLayer, Tooltip, useMap } from "react-leaflet"
+import { useEffect, useMemo, useState } from "react"
+import { CircleMarker, MapContainer, Marker, Polyline, Rectangle, TileLayer, Tooltip, useMap } from "react-leaflet"
+import L from "leaflet"
 import type { LatLngBoundsExpression } from "leaflet"
 import type { Heatmap, LevelIndex, Plan, Route } from "../types"
-import { LEVELS, formatTime } from "../levels"
+import { LEVELS, formatDuration, formatMiles, formatTime } from "../levels"
 import { Frame, Pill } from "./Frame"
 
 function FitRoutes({ routes }: { routes: Route[] }) {
@@ -32,6 +33,13 @@ function nearestCells(route: Route, heat: Heatmap | null): number[] {
   })
 }
 
+/** The round A, B, C label that sits on each route and selects it when clicked. */
+function badgeIcon(id: string, active: boolean) {
+  return L.divIcon({ className: "route-badge-wrap", html: `<span class="route-badge ${active ? "active" : ""}">${id}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] })
+}
+
+const BADGE_AT: Record<string, number> = { A: 0.5, B: 0.4, C: 0.6 }
+
 interface Props {
   plan: Plan
   heat: Heatmap | null
@@ -43,6 +51,7 @@ interface Props {
 }
 
 export function MapPanel({ plan, heat, heatLoading, selected, hour, onHour, onSelect }: Props) {
+  const [hoverId, setHoverId] = useState<string | null>(null)
   const nearest = useMemo(() => nearestCells(selected, heat), [selected, heat])
 
   // Worst conditions along the selected route at the chosen forecast hour.
@@ -67,7 +76,7 @@ export function MapPanel({ plan, heat, heatLoading, selected, hour, onHour, onSe
         <div className="between">
           <div>
             <h3>{selected.label} on the weather map</h3>
-            <p>Dots show risk when the truck arrives. The shading shows the forecast at the hour you pick.</p>
+            <p>Click a route, or its letter, to select it. Dots show risk when the truck arrives. The shading shows the forecast at the hour you pick.</p>
           </div>
         </div>
 
@@ -100,11 +109,28 @@ export function MapPanel({ plan, heat, heatLoading, selected, hour, onHour, onSe
             {plan.routes
               .filter((r) => r.id !== selected.id)
               .map((r) => (
-                <Polyline key={r.id} positions={r.geometry} pathOptions={{ color: "#8d8d8d", weight: 3, dashArray: "6 6", opacity: 0.9 }} eventHandlers={{ click: () => onSelect(r.id) }}>
-                  <Tooltip sticky>{r.label}</Tooltip>
-                </Polyline>
+                <Polyline
+                  key={r.id}
+                  positions={r.geometry}
+                  pathOptions={{ color: hoverId === r.id ? "#eeeeee" : "#8d8d8d", weight: hoverId === r.id ? 5 : 3, dashArray: hoverId === r.id ? undefined : "6 6", opacity: 0.95 }}
+                />
               ))}
             <Polyline positions={selected.geometry} pathOptions={{ color: "#eeeeee", weight: 4 }} />
+
+            {/* A wide invisible copy of every route makes thin lines easy to click */}
+            {plan.routes.map((r) => (
+              <Polyline
+                key={"hit" + r.id}
+                positions={r.geometry}
+                pathOptions={{ color: "#000000", weight: 22, opacity: 0 }}
+                eventHandlers={{ click: () => onSelect(r.id), mouseover: () => setHoverId(r.id), mouseout: () => setHoverId(null) }}
+              >
+                <Tooltip sticky>
+                  {r.label} · {formatMiles(r.distance_mi)} mi · {formatDuration(r.duration_s)}
+                  {r.recommended ? " · recommended" : ""}
+                </Tooltip>
+              </Polyline>
+            ))}
 
             {selected.checkpoints.map((c) => (
               <CircleMarker
@@ -122,6 +148,20 @@ export function MapPanel({ plan, heat, heatLoading, selected, hour, onHour, onSe
                 </Tooltip>
               </CircleMarker>
             ))}
+
+            {plan.routes.map((r) => {
+              const at = r.geometry[Math.floor(r.geometry.length * (BADGE_AT[r.id] ?? 0.5))]
+              return (
+                <Marker
+                  key={"badge" + r.id}
+                  position={at}
+                  icon={badgeIcon(r.id, r.id === selected.id)}
+                  title={`Select ${r.label}`}
+                  eventHandlers={{ click: () => onSelect(r.id) }}
+                  zIndexOffset={r.id === selected.id ? 1000 : 0}
+                />
+              )
+            })}
 
             <CircleMarker center={[plan.origin.lat, plan.origin.lon]} radius={8} pathOptions={{ color: "#121212", weight: 2, fillColor: "#eeeeee", fillOpacity: 1 }}>
               <Tooltip>Start: {plan.origin.label}</Tooltip>
