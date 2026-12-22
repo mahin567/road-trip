@@ -46,7 +46,9 @@ STATIC_URL = "static/"
 OSRM_URL = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
 OPEN_METEO_URL = os.environ.get("OPEN_METEO_URL", "https://api.open-meteo.com/v1/forecast")
 NOMINATIM_URL = os.environ.get("NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
-NOMINATIM_USER_AGENT = os.environ.get("NOMINATIM_USER_AGENT", "weather-route-planner")
+OPEN_METEO_GEOCODING_URL = os.environ.get("OPEN_METEO_GEOCODING_URL", "https://geocoding-api.open-meteo.com/v1/search")
+# Nominatim blocks generic user agents. Use something that identifies you, ideally with a contact address.
+NOMINATIM_USER_AGENT = os.environ.get("NOMINATIM_USER_AGENT", "Stormline-RoutePlanner/1.0 (github.com/mahin567/road-trip)")
 
 # Planner behaviour
 ALLOWED_CHECKPOINT_INTERVALS = (10, 25, 50)
