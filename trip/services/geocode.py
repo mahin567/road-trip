@@ -61,7 +61,7 @@ def geocode(query: str) -> Place:
     for lookup in (_nominatim, _open_meteo):
         try:
             place = lookup(query)
-        except GeocodeError as exc:
+        except (GeocodeError, ValueError) as exc:
             failures.append(str(exc))
             continue
         cache.set(key, place, 24 * 3600)
