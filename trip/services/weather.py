@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Protocol
@@ -12,6 +13,7 @@ from django.core.cache import cache
 
 BATCH_SIZE = 40  # coordinates per request keeps the URL short
 MAX_FORECAST_DAYS = 15
+logger = logging.getLogger(__name__)
 
 
 class WeatherUnavailable(Exception):
@@ -44,8 +46,8 @@ class WeatherProvider(Protocol):
 
 
 def _round_point(p: tuple[float, float]) -> tuple[float, float]:
-    # Open-Meteo's grid is about 0.1 degrees wide, so two decimals loses nothing and lets nearby checkpoints share a call.
-    return (round(p[0], 2), round(p[1], 2))
+    # One decimal is about 11 km, close to the forecast grid, so nearby checkpoints and routes share a lookup.
+    return (round(p[0], 1), round(p[1], 1))
 
 
 class OpenMeteoProvider:
@@ -95,9 +97,13 @@ class OpenMeteoProvider:
         }
         try:
             resp = self.session.get(settings.OPEN_METEO_URL, params=params, timeout=25)
+            if resp.status_code == 429:
+                logger.warning("Open-Meteo rate limit: %s", resp.text)
+                raise WeatherUnavailable("The weather service is busy. Please try again later.")
             resp.raise_for_status()
         except requests.RequestException as exc:
-            raise WeatherUnavailable(f"Weather service failed: {exc}") from exc
+            logger.warning("Open-Meteo request failed: %s", exc)
+            raise WeatherUnavailable("Could not reach the weather service. Please try again.") from exc
 
         payload = resp.json()
         if isinstance(payload, dict):
