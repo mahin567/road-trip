@@ -56,3 +56,10 @@ WEATHER_CACHE_SECONDS = 30 * 60
 
 # Offline demo: canned cities, synthetic routes and storms. See trip/services/demo.py
 DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"django.request": {"handlers": ["console"], "level": "ERROR"}},
+}
